@@ -5,7 +5,7 @@ Prompts tell agents what not to do. State machines make certain things impossibl
 The problem with prompt-based guardrails is that they're suggestions. "Don't deploy before tests pass" is a polite request. Railyard enforces it structurally — the `deploy` tool simply doesn't exist until the machine is in the `approved` state.
 
 ```bash
-pip install -e .
+pip install "git+https://github.com/devsoniclk/railyard.git"
 ```
 
 ## How it works
