@@ -15,6 +15,8 @@ Each entry::
 from __future__ import annotations
 
 import json
+import os
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -57,12 +59,33 @@ class TransitionLog:
     # -- persistence --------------------------------------------------------
 
     def save(self, path: str | Path) -> None:
-        """Write the log to *path* as JSONL."""
+        """Write the log to *path* as JSONL.
+
+        Every entry is serialised before anything is written, and the file is
+        replaced in one step, so an entry that cannot be stored as JSON raises
+        ``TypeError`` and leaves any existing file at *path* untouched.
+        """
         p = Path(path)
+        lines = []
+        for index, entry in enumerate(self._entries):
+            try:
+                lines.append(json.dumps(entry) + "\n")
+            except (TypeError, ValueError) as exc:
+                raise TypeError(
+                    f"transition {index} ({entry.get('action')!r}) cannot be "
+                    f"saved as JSON: {exc}"
+                ) from exc
         p.parent.mkdir(parents=True, exist_ok=True)
-        with p.open("w") as f:
-            for entry in self._entries:
-                f.write(json.dumps(entry) + "\n")
+        tmp = p.with_name(f".{p.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            with tmp.open("x") as f:
+                f.writelines(lines)
+            if p.exists():
+                os.chmod(tmp, p.stat().st_mode & 0o7777)
+            os.replace(tmp, p)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
 
     @classmethod
     def load(cls, path: str | Path) -> "TransitionLog":
