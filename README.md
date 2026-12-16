@@ -73,13 +73,6 @@ print(result.valid)   # did every transition follow the declared machine?
 print(result.errors)  # details if not
 ```
 
-## CLI
-
-```bash
-railyard validate machine.yaml
-railyard replay audit.jsonl
-```
-
 ## Examples
 
 - [`examples/code_review_deploy.py`](examples/code_review_deploy.py) — 4-state deploy workflow with test gate
@@ -87,7 +80,7 @@ railyard replay audit.jsonl
 
 ## What's missing
 
-YAML machine loader is on the list. Right now you define machines in Python. LangChain and CrewAI adapters aren't done either — the core runtime is framework-agnostic but the integrations that filter tool lists automatically are still manual.
+YAML machine loader is on the list. Right now you define machines in Python. A `railyard validate` / `railyard replay` CLI is planned too; until then call `Machine.validate()` and `Replay(m).check(log)` from Python. LangChain and CrewAI adapters aren't done either — the core runtime is framework-agnostic but the integrations that filter tool lists automatically are still manual.
 
 ## License
 
