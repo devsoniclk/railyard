@@ -84,6 +84,15 @@ class TestMachine:
         with pytest.raises(MachineError, match="Unknown state"):
             m.allow("a -> b")
 
+    def test_allow_duplicate_transition(self):
+        m = Machine(start="a")
+        m.add(state("a"))
+        m.add(state("b", terminal=True))
+        m.allow("a -> b", guard=lambda ctx: True)
+        with pytest.raises(MachineError, match="already allowed"):
+            m.allow("a -> b", guard=lambda ctx: ctx.get("approved"))
+        assert len(m.get_transitions("a")) == 1
+
     def test_start_state(self):
         m = self._simple_machine()
         assert m.start_state == "a"
