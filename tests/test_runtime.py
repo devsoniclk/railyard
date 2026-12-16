@@ -135,3 +135,20 @@ class TestSession:
 
         with m.run(agent) as session:
             assert isinstance(session, Session)
+
+
+def test_terminal_start_state_runs_nothing():
+    m = Machine(start="done")
+    m.add(state("done", terminal=True))
+    m.validate()
+    calls = []
+
+    def agent(rt, ctx):
+        calls.append(ctx)
+        return AgentAction("noop", "done")
+
+    with m.run(agent) as session:
+        assert session.run_until_done() == []
+        with pytest.raises(InvalidTransition, match="already finished"):
+            session.step()
+    assert calls == []

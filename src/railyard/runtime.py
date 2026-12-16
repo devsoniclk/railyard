@@ -81,7 +81,8 @@ class Session:
     def __init__(self, runtime: "Runtime", agent_fn: Callable) -> None:
         self._runtime = runtime
         self._agent_fn = agent_fn
-        self._finished = False
+        # A machine can start in a terminal state; there is nothing to run then.
+        self._finished = runtime.is_terminal
 
     # -- context manager ----------------------------------------------------
 
