@@ -71,6 +71,22 @@ class Replay:
                 # try to continue from the log's own state
                 current = from_state
 
+            # the tool must be one the state exposes, as the runtime enforces
+            if from_state in self._machine.state_names:
+                allowed = self._machine.get_allowed_tools(from_state)
+                if action not in allowed:
+                    errors.append(
+                        {
+                            "step": idx,
+                            "type": "tool_not_allowed",
+                            "message": (
+                                f"Tool {action!r} not allowed in state "
+                                f"{from_state!r}. Allowed: {allowed}"
+                            ),
+                            "entry": entry,
+                        }
+                    )
+
             # check transition exists
             t = self._machine.get_transition(from_state, to_state)
             if t is None:
