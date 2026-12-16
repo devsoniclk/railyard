@@ -52,3 +52,43 @@ class TestTransitionLog:
         data = json.loads(lines[0])
         assert data["from"] == "x"
         assert "timestamp" in data
+
+    def test_save_rejects_non_json_without_touching_existing_file(self, tmp_path):
+        from datetime import datetime
+
+        path = tmp_path / "transitions.jsonl"
+        good = TransitionLog()
+        good.append(from_state="a", to_state="b", action="go")
+        good.save(path)
+        before = path.read_text()
+
+        bad = TransitionLog()
+        bad.append(from_state="a", to_state="b", action="go")
+        bad.append(
+            from_state="b",
+            to_state="c",
+            action="finish",
+            context_snapshot={"when": datetime(2024, 1, 1)},
+        )
+        try:
+            bad.save(path)
+        except TypeError as exc:
+            assert "finish" in str(exc)
+        else:
+            raise AssertionError("expected TypeError")
+
+        assert path.read_text() == before
+        assert [p.name for p in tmp_path.iterdir()] == ["transitions.jsonl"]
+
+    def test_save_keeps_file_mode(self, tmp_path):
+        import os
+        import stat
+
+        path = tmp_path / "transitions.jsonl"
+        path.write_text("")
+        os.chmod(path, 0o640)
+        log = TransitionLog()
+        log.append(from_state="a", to_state="b", action="go")
+        log.save(path)
+        assert stat.S_IMODE(path.stat().st_mode) == 0o640
+        assert len(TransitionLog.load(path)) == 1
