@@ -135,6 +135,13 @@ class Machine:
             raise MachineError(f"Unknown state: {from_name!r}")
         if to_name not in self._states:
             raise MachineError(f"Unknown state: {to_name!r}")
+        if self.get_transition(from_name, to_name) is not None:
+            # Only the first edge is ever looked up, so a second guard would
+            # be silently ignored. Combine the conditions into one guard.
+            raise MachineError(
+                f"Transition {from_name!r} -> {to_name!r} is already allowed; "
+                "combine its guards into one callable"
+            )
         t = Transition(from_state=from_name, to_state=to_name, guard=guard)
         self._transitions[from_name].append(t)
         return self
