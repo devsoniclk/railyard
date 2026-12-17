@@ -21,7 +21,7 @@ class TestReplay:
     def test_valid_replay(self):
         m = _build_machine()
         log = TransitionLog()
-        log.append(from_state="draft", to_state="review", action="submit")
+        log.append(from_state="draft", to_state="review", action="write")
         log.append(
             from_state="review",
             to_state="done",
@@ -41,7 +41,7 @@ class TestReplay:
     def test_invalid_transition(self):
         m = _build_machine()
         log = TransitionLog()
-        log.append(from_state="draft", to_state="done", action="skip")
+        log.append(from_state="draft", to_state="done", action="write")
 
         result = Replay(m).check(log)
         assert result.valid is False
@@ -59,7 +59,7 @@ class TestReplay:
     def test_guard_failure(self):
         m = _build_machine()
         log = TransitionLog()
-        log.append(from_state="draft", to_state="review", action="submit")
+        log.append(from_state="draft", to_state="review", action="write")
         log.append(
             from_state="review",
             to_state="done",
@@ -77,3 +77,23 @@ class TestReplay:
         result = Replay(m).check(log)
         assert result.valid is True
         assert result.total_steps == 0
+
+    def test_tool_not_allowed_in_state(self):
+        m = _build_machine()
+        log = TransitionLog()
+        log.append(from_state="draft", to_state="review", action="approve")
+
+        result = Replay(m).check(log)
+        assert result.valid is False
+        assert [e["type"] for e in result.errors] == ["tool_not_allowed"]
+
+    def test_log_from_a_real_run_replays_clean(self):
+        from railyard.runtime import AgentAction
+
+        m = _build_machine()
+        steps = iter([AgentAction("write", "review"), AgentAction("approve", "done")])
+        with m.run(lambda rt, ctx: next(steps)) as session:
+            session.run_until_done({"approved": True})
+            log = session._runtime.log
+
+        assert Replay(m).check(log).valid is True
