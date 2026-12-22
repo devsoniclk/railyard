@@ -85,3 +85,9 @@ YAML machine loader is on the list. Right now you define machines in Python. A `
 ## License
 
 MIT
+
+## Tests
+
+```bash
+python3 -m pytest
+```
